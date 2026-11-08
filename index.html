@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FShell</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside id="sidebar">
+        <div class="brand">
+          <span class="brand-logo">&gt;_</span>
+          <span class="brand-name">FShell</span>
+          <span class="grow"></span>
+          <button id="btn-settings" class="ghost-btn" title="Preferências"></button>
+          <button id="btn-import" class="ghost-btn" title="Importar conexões (AWS EC2 ou mRemoteNG)"></button>
+          <button id="btn-new" class="ghost-btn" title="Nova conexão"></button>
+        </div>
+        <div class="search-wrap">
+          <span id="search-ico"></span>
+          <input id="search" type="search" placeholder="Buscar conexão" autocomplete="off" spellcheck="false" />
+          <kbd id="search-kbd"></kbd>
+        </div>
+        <section class="side-section" id="sessions-section">
+          <h6>Sessões abertas <span id="session-count" class="count"></span></h6>
+          <ul id="tabs"></ul>
+        </section>
+        <section class="side-section grow">
+          <div class="seg" role="tablist">
+            <button id="seg-conns" class="on" role="tab">Conexões <span id="conn-count" class="count"></span></button>
+            <button id="seg-snips" role="tab">Snippets <span id="snip-count" class="count"></span></button>
+            <button id="seg-gates" role="tab">Gates <span id="gate-count" class="count"></span></button>
+          </div>
+          <div id="connections"></div>
+          <div id="snippets" hidden></div>
+          <div id="gates" hidden></div>
+        </section>
+      </aside>
+      <div id="resizer" title="Arraste para redimensionar"></div>
+      <main id="main">
+        <header id="topbar">
+          <button id="btn-sidebar" class="ghost-btn" title="Mostrar/ocultar barra lateral"></button>
+          <div id="top-info"></div>
+          <span class="grow"></span>
+          <div id="top-actions"></div>
+        </header>
+        <div id="work">
+        <div id="panes">
+          <div id="empty">
+            <div class="empty-box">
+              <div class="logo"><span>&gt;_</span> FShell</div>
+              <p class="lead">Escolha uma conexão para começar.</p>
+              <div id="recents"></div>
+              <table class="keys" id="shortcut-table"></table>
+            </div>
+          </div>
+        </div>
+        <aside id="sftp" hidden></aside>
+        </div>
+        <footer id="statusbar"></footer>
+      </main>
+    </div>
+
+    <dialog id="conn-dialog">
+      <form id="conn-form" method="dialog">
+        <h3 id="conn-title">Nova conexão</h3>
+        <input type="hidden" name="id" />
+        <label>Nome <input name="name" required placeholder="api-prod-1" /></label>
+        <label>Grupo <input name="group" list="group-list" placeholder="Produção" /></label>
+        <datalist id="group-list"></datalist>
+        <div class="row">
+          <label class="grow">Host / IP <input name="host" required placeholder="ec2-1-2-3-4.compute.amazonaws.com" /></label>
+          <label class="port">Porta <input name="port" type="number" value="22" min="1" max="65535" /></label>
+        </div>
+        <label>Usuário <input name="user" required placeholder="ec2-user" /></label>
+        <label>Autenticação
+          <select name="auth">
+            <option value="key">Chave privada (.pem / OpenSSH)</option>
+            <option value="password">Senha (perguntada ao conectar)</option>
+            <option value="agent">ssh-agent / Pageant</option>
+          </select>
+        </label>
+        <label id="key-row">Arquivo da chave
+          <div class="row">
+            <input name="keyPath" class="grow" placeholder="C:\Users\voce\.ssh\minha-chave.pem" />
+            <button type="button" id="btn-browse">Procurar…</button>
+          </div>
+        </label>
+        <label>Cor da aba
+          <div class="colors" id="color-picker"></div>
+        </label>
+        <details id="adv" class="adv">
+          <summary>Bastion, SSM e túneis <span id="adv-summary"></span></summary>
+          <label>Bastion (jump host)
+            <select name="jumpId" id="jump-select"></select>
+          </label>
+          <label class="check"><input type="checkbox" name="viaSsm" /> Conectar pelo AWS SSM Session Manager (não precisa de IP acessível nem porta 22 aberta)</label>
+          <div class="row ssm-row">
+            <label class="grow">ID da instância <input name="instanceId" placeholder="i-0123456789abcdef0" spellcheck="false" /></label>
+            <label class="grow">Perfil AWS <input name="awsProfile" list="aws-profiles" placeholder="default" spellcheck="false" /></label>
+            <label class="grow">Região <input name="awsRegion" placeholder="padrão do perfil" spellcheck="false" /></label>
+          </div>
+          <datalist id="aws-profiles"></datalist>
+          <div class="fwd-head">
+            <span>Túneis (port forwarding)</span>
+            <button type="button" class="link" id="btn-add-fwd">+ Adicionar túnel</button>
+          </div>
+          <div id="fwd-list"></div>
+          <p class="fwd-note">Ex.: porta local 5433 → <code>meu-banco.xxxx.rds.amazonaws.com</code> : 5432. Depois é só apontar o cliente do banco para <code>localhost:5433</code>.</p>
+        </details>
+        <div class="actions">
+          <button type="button" id="btn-delete" class="danger">Excluir</button>
+          <span class="grow"></span>
+          <button type="button" id="btn-cancel">Cancelar</button>
+          <button type="submit" value="save" class="primary">Salvar</button>
+          <button type="submit" value="connect" class="primary">Salvar e conectar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="secret-dialog">
+      <form method="dialog">
+        <h3 id="secret-title">Senha</h3>
+        <input id="secret-input" type="password" autocomplete="off" />
+        <div class="actions">
+          <span class="grow"></span>
+          <button type="button" id="secret-cancel">Cancelar</button>
+          <button value="ok" class="primary">Conectar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="ctx-menu" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

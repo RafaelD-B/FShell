@@ -1,0 +1,38 @@
+[package]
+name = "fshell"
+version = "0.7.0"
+description = "FShell - gerenciador de conexões SSH com abas verticais"
+edition = "2021"
+
+[lib]
+name = "fshell_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "rt", "macros", "time", "net", "io-util", "process", "io-std"] }
+# "ring" em vez de aws-lc-rs: compila no Windows sem cmake/nasm
+russh = { version = "0.65", default-features = false, features = ["flate2", "ring", "rsa"] }
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+russh-sftp = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
