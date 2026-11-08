@@ -175,3 +175,7 @@ src-tauri/src/
 ## Próximos passos possíveis
 
 - Importar do `~/.ssh/config`
+
+## Licença
+
+Copyright 2026 Rafael (RafaelD-B). Distribuído sob a [Apache License 2.0](LICENSE).
