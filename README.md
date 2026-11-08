@@ -1,6 +1,6 @@
 # FShell
 
-Gerenciador de conexões SSH leve, com sessões em **abas verticais**. Feito para substituir o mRemoteNG no dia a dia com instâncias Linux na AWS.
+Gerenciador de conexões SSH leve e rápido, com sessões em **abas verticais**. Pensado para o dia a dia com instâncias Linux na AWS.
 
 ![FShell](docs/screenshots/screenshot.png)
 
@@ -19,7 +19,7 @@ Gerenciador de conexões SSH leve, com sessões em **abas verticais**. Feito par
 - Keepalive a cada 15 s (evita queda por idle em NAT/ELB da AWS) e **reconexão automática** quando a conexão cai (tentativas em 2 s, 5 s, 10 s… até 1 min). Um `exit` normal não reconecta. Dá para desligar na engrenagem.
 - Verificação da chave do host: na **primeira conexão** o FShell mostra o fingerprint e pergunta se você confia (a não ser que a mesma chave já esteja no `~/.ssh/known_hosts` do OpenSSH). Se a chave **mudar**, a conexão é recusada, com botão para confiar na nova chave depois de conferir (útil quando a instância é recriada com o mesmo IP). Se o `known_hosts` não puder ser lido, a conexão também é recusada.
 - Links no terminal abrem no navegador do sistema, só `http(s)` e só depois de confirmar. A janela do app não navega para fora dele.
-- Copiar ao selecionar e colar com o botão direito, como no PuTTY/mRemoteNG.
+- Copiar ao selecionar e colar com o botão direito, como no PuTTY.
 - Enter numa sessão caída reconecta.
 - Barra superior com a sessão ativa (host, grupo, reconectar/duplicar/editar/fechar) e barra de status (tempo conectado, método de auth, tamanho do terminal, fonte).
 - Tela inicial com as conexões recentes; barra lateral recolhível e redimensionável.
