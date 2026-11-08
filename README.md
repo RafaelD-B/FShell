@@ -137,7 +137,16 @@ rustup target add x86_64-pc-windows-gnu   # precisa do mingw-w64
 npx tauri build --target x86_64-pc-windows-gnu --no-bundle
 ```
 
-Com o projeto no GitHub, `.github/workflows/build.yml` gera os dois (Windows e macOS universal) ao criar uma tag `v*`.
+## Releases para Windows
+
+O workflow `.github/workflows/release.yml` gera o release do Windows x64 no GitHub, com o instalador (`.exe`), o `.msi` e um zip portátil (só o `fshell.exe`, sem instalar).
+
+1. Suba a versão em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json` (ex.: `0.8.0`) e faça o push para a `main`.
+2. Dispare o release de um destes jeitos:
+   - pelo GitHub: **Actions → release → Run workflow**, na branch `main`, com a tag `v0.8.0` (a tag é criada sozinha);
+   - pelo git: `git tag v0.8.0 && git push origin v0.8.0`.
+
+A tag precisa bater com a versão do `tauri.conf.json`, senão o workflow para logo no começo. O release fica como rascunho enquanto o build roda e é publicado quando todos os arquivos subiram.
 
 ## Estrutura
 

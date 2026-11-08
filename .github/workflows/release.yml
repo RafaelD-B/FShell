@@ -1,0 +1,125 @@
+# Gera o release do FShell para Windows x64.
+#
+# Dispara de dois jeitos:
+#   - push de uma tag v* (ex.: git tag v0.8.0 && git push origin v0.8.0)
+#   - manualmente em Actions > release > Run workflow, informando a tag (ex.: v0.8.0).
+#     Se a tag ainda não existir, ela é criada no commit da branch escolhida (normalmente main).
+#
+# A tag precisa bater com a versão em src-tauri/tauri.conf.json (v0.8.0 <-> "0.8.0").
+# O release é criado como rascunho, recebe o instalador (.exe NSIS), o .msi e o zip portátil,
+# e só é publicado no final, quando tudo subiu.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag do release (ex.: v0.8.0)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir tag x versão do app
+        id: version
+        shell: bash
+        run: |
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::A tag $TAG não bate com a versão $version do tauri.conf.json (esperado v$version)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Criar release (rascunho)
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+                 --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)
+          if [ -z "$id" ]; then
+            body=$(printf '%s\n' \
+              "Downloads para Windows x64:" \
+              "" \
+              "- **FShell_${VERSION}_x64-setup.exe**: instalador (recomendado)." \
+              "- **FShell_${VERSION}_x64_en-US.msi**: instalador MSI." \
+              "- **FShell-${VERSION}-windows-x64.zip**: versão portátil, é só extrair e abrir o \`fshell.exe\`." \
+              "" \
+              "Precisa do WebView2, que já vem no Windows 10/11 atualizado.")
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST \
+                   -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+                   -f name="FShell $TAG" -F draft=true -f body="$body" \
+                   --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: create-release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Build e upload dos instaladores
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+
+      - name: Zip portátil
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: |
+          $dir = "portable/FShell"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item src-tauri/target/release/fshell.exe $dir/
+          $zip = "FShell-$env:VERSION-windows-x64.zip"
+          Compress-Archive -Path $dir -DestinationPath $zip -Force
+          gh release upload $env:TAG $zip --clobber --repo $env:GITHUB_REPOSITORY
+
+  publish:
+    needs: [create-release, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/${{ needs.create-release.outputs.release_id }}" \
+            -X PATCH -F draft=false -f make_latest=true
