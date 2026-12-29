@@ -1,5 +1,10 @@
 # FShell
 
+> [!WARNING]
+> **Em desenvolvimento.** O FShell ainda está em fase ativa de desenvolvimento: funcionalidades e formatos de configuração podem mudar entre versões, e ainda não foi validado em todos os ambientes. Use por sua conta e risco.
+>
+> Este repositório é público apenas para leitura. Não são aceitas contribuições externas (pull requests, issues ou commits).
+
 Gerenciador de conexões SSH leve e rápido, com sessões em **abas verticais**. Pensado para o dia a dia com instâncias Linux na AWS.
 
 ![FShell](docs/screenshots/screenshot.png)
